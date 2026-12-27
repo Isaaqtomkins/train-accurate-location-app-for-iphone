@@ -50,6 +50,7 @@ async function refill() {
   busy = 1; const g = graph; status();
   try {
     await loadCell(cell, g); if (g !== graph) return; cells.add(cell);
+    if (!tracker.state && raw) onFix({ ...raw, t: Date.now() }); // the last fix may have come before its track did
     loadError = ''; retryWait = 2000;
   } catch { loadError = navigator.onLine ? 'Finding your railway' : 'No signal, retrying'; retryAt = Date.now() + retryWait; retryWait = Math.min(20000, retryWait * 1.6); }
   finally { busy = 0; status(); }
@@ -159,6 +160,16 @@ const zoomBy = n => {
 $('in').onclick = () => zoomBy(1); $('out').onclick = () => zoomBy(-1);
 $('compass').onclick = () => { if (follow) { mode = 'north'; store.set('mode', mode); setFollow(true); } else map?.easeTo({ bearing: 0, pitch: 0 }); };
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// Quietly save every track file on the phone, so later journeys need no signal for them.
+(async () => {
+  try {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+    await new Promise(r => setTimeout(r, 8000));
+    const c = await caches.open('railsnap-tracks-2026-12'), have = new Set((await c.keys()).map(k => k.url.split('/').pop()));
+    for (const id of await file('index')) if (!have.has(id + '.json')) await fetch('tracks/' + id + '.json').then(r => r.arrayBuffer());
+  } catch {} // carries on at the next launch
+})();
 go();
 window.railsnap = { get state() { return { shown, raw, line: tracker?.state?.e.way.tags.name, v: tracker?.v, follow, mode, zoom: map?.getZoom(), bearing: map?.getBearing(), pitch: map?.getPitch(), centre: map?.getCenter(), cells: cells && [...cells], loadError }; } };
 }

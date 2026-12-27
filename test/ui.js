@@ -7,10 +7,7 @@ const srv=http.createServer((q,r)=>{let f=P.join(root,q.url.split('?')[0]);if(f.
  const c=await b.newContext({viewport:{width:393,height:852},hasTouch:true,isMobile:true,locale:'en-GB',permissions:['geolocation'],geolocation:{latitude:51.4,longitude:0},serviceWorkers:live?'block':'allow'});
  const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERROR',e.message));p.on('console',m=>m.type()==='error'&&console.log('console',m.text().slice(0,160)));
  const style={version:8,sources:{},layers:[{id:'b',type:'background',paint:{'background-color':'#dfe7ec'}}]};
- const posts=[];
- if(!live){await c.route('**/tiles.openfreemap.org/**',r=>r.fulfill({json:style}));
-  await c.route('**/overpass*/**',r=>{const q=new URLSearchParams(r.request().postData()).get('data');posts.push(q.slice(0,90));
-   r.fulfill({json:{elements:JSON.parse(fs.readFileSync(__dirname+(/around/.test(q)?'/roads.json':'/rail.json')))}})})}
+ if(!live){await c.route('**/tiles.openfreemap.org/**',r=>r.fulfill({json:style}));}
 const S=()=>p.evaluate(()=>railsnap.state),off=async()=>{const x=await p.evaluate(()=>{const m=document.querySelector('.me').getBoundingClientRect();return[m.x+m.width/2,m.y+m.height/2]});return x.map(Math.round)};
  const show=async n=>{const s=await S();console.log(n,'mode',s.mode,'follow',s.follow,'zoom',s.zoom.toFixed(1),'bearing',s.bearing.toFixed(0),'pitch',s.pitch.toFixed(0),'dot at px',await off(),'button',await p.getAttribute('#locate','data-mode'));await p.screenshot({path:`${out}/${n}.png`})};
  const cdp=await c.newCDPSession(p),touch=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y],id)=>({x,y,id}))});
