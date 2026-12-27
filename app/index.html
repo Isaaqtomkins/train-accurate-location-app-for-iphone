@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Google Maps 2.0</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="A live map that keeps your position on the railway.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Maps 2.0">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+
+<div id="hud" hidden>
+  <p id="status" role="status" hidden></p>
+  <button id="compass" aria-label="Point the map north"><svg id="needle" viewBox="0 0 24 24"><path d="M12 2l4 10H8z" fill="#d6322b"/><path d="M12 22l4-10H8z" fill="#8b98a3"/></svg></button>
+  <button id="in" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="out" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="locate"><svg class="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle class="dot" cx="12" cy="12" r="2.5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg><svg class="arrow" viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></svg><span>Back to my train</span></button>
+</div>
+
+<main id="blocked" hidden>
+  <h1>Turn on location</h1>
+  <p>Settings, Privacy &amp; Security, Location Services, Safari Websites</p>
+  <button id="retry">Try again</button>
+</main>
+
+<section id="feedback" hidden>
+  <h2>What isn’t right?</h2>
+  <button id="mic" aria-label="Record feedback"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3.5"/></svg><i></i></button>
+  <strong id="miclabel">Press to talk</strong><span id="time"></span>
+  <p id="fbmsg" role="status"></p>
+  <details id="typed"><summary>Type instead</summary><textarea id="words" rows="3" aria-label="Your message"></textarea><button id="send">Send</button></details>
+</section>
+
+<nav role="tablist">
+  <button id="tab-map" role="tab" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5A7 7 0 005 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>Map</button>
+  <button id="tab-feedback" role="tab" aria-selected="false"><svg viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3.500"/></svg>Feedback</button>
+</nav>
+
+<form name="feedback" method="POST" data-netlify="true" enctype="multipart/form-data" hidden>
+  <textarea name="message"></textarea><input name="when"><input name="about"><input type="file" name="recording">
+</form>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="core.js"></script>
+<script>window.APP_VERSION = 6;</script>
+<script src="app.js"></script>
+<script src="feedback.js"></script>
+</body>
+</html>
