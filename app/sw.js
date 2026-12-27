@@ -1,5 +1,5 @@
-const SHELL = 'railsnap-v6', TILES = 'railsnap-tiles', MAX = 1200;
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'core.js', 'feedback.js', 'manifest.webmanifest', 'icon-180.png', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css'];
+const SHELL = 'railsnap-v7', TILES = 'railsnap-tiles', MAX = 1200;
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'core.js', 'tracks/index.json', 'feedback.js', 'manifest.webmanifest', 'icon-180.png', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css'];
 self.addEventListener('install', e => e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== SHELL && k !== TILES).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

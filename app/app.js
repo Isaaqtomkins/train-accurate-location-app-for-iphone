@@ -1,13 +1,11 @@
 'use strict';
 {
 const C = window.RailCore, $ = id => document.getElementById(id);
-const AHEAD = 15000, DAY = 864e5;
-// This instance permits use in any project; the main overpass-api.de one discourages apps like this.
-const SERVER = 'https://overpass.private.coffee/api/interpreter';
+const AHEAD = 15000;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 let graph, tracker, running = false, watch = null, lock = null;
-let cells, busy = 0, loadError = '', retryAt = 0, retryWait = 8000;
+let cells, busy = 0, loadError = '', retryAt = 0, retryWait = 2000;
 let path = null, raw = null, lastFix = 0, shown = null, slide = null;
 let mode = store.get('mode', 'north'), follow = true; // 'north' = flat, north up; 'heading' = tilted, turns with the train
 
@@ -17,36 +15,24 @@ const el = c => Object.assign(document.createElement('div'), { className: c });
 let me;
 try {
   map = new maplibregl.Map({ container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', center: [-1.5, 52.6], zoom: 5.5, maxPitch: 65, attributionControl: false });
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Not affiliated with Google' }), 'bottom-left');
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+  setTimeout(() => { const a = document.querySelector('.maplibregl-ctrl-attrib'); a?.classList.remove('maplibregl-compact-show'); a?.removeAttribute('open'); }, 5000);
   me = new maplibregl.Marker({ element: el('me'), rotationAlignment: 'map' });
   const byHand = e => { if (e.originalEvent && !(e.originalEvent.touches?.length > 1 && e.type === 'dragstart')) setFollow(false); };
   for (const ev of ['dragstart', 'rotatestart', 'pitchstart']) map.on(ev, byHand);
   map.on('rotate', () => { $('needle').style.transform = `rotate(${-map.getBearing()}deg)`; });
 } catch (e) { $('map').textContent = 'The map could not start on this device.'; }
 
-/* ---------- Saved track data ---------- */
-const db = new Promise(res => { try { const q = indexedDB.open('railsnap', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch { res(null); } });
-const dbDo = async (mode, f) => { const d = await db; if (!d) return; return new Promise(r => { try { const q = f(d.transaction('kv', mode).objectStore('kv')); q.onsuccess = () => r(q.result); q.onerror = () => r(); } catch { r(); } }); };
-
-async function overpass(query) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 35000);
-  try {
-    const r = await fetch(SERVER, { method: 'POST', body: new URLSearchParams({ data: query }), signal: ctl.signal });
-    if (!r.ok) throw new Error('server busy');
-    const j = await r.json();
-    if (j.remark && /error/i.test(j.remark)) throw new Error('server busy');
-    return j.elements;
-  } finally { clearTimeout(timer); }
+/* ---------- Track data (shipped with the app, UK and Ireland) ---------- */
+let known = null;
+async function file(name) {
+  const r = await fetch('tracks/' + name + '.json');
+  if (!r.ok) throw new Error('not loaded');
+  return r.json();
 }
-
 async function loadCell(id, g) {
-  const saved = await dbDo('readonly', s => s.get('rail3:' + id));
-  if (saved && Date.now() - saved.t < 60 * DAY) { g.add(saved.e); return; }
-  try {
-    const keep = ['railway', 'name', 'ref', 'service', 'bridge', 'tunnel', 'layer'];
-    const e = (await overpass(C.railQuery(id))).map(w => ({ type: w.type, id: w.id, nodes: w.nodes, geometry: w.geometry, tags: Object.fromEntries(keep.filter(k => w.tags?.[k]).map(k => [k, w.tags[k]])) }));
-    g.add(e); dbDo('readwrite', s => s.put({ t: Date.now(), e }, 'rail3:' + id));
-  } catch (err) { if (!saved) throw err; g.add(saved.e); }
+  known ||= new Set(await file('index'));
+  if (known.has(id)) g.add(C.unpack(await file(id)));
 }
 
 /* Decide what is missing around and ahead of the train; one request at a time. */
@@ -64,8 +50,8 @@ async function refill() {
   busy = 1; const g = graph; status();
   try {
     await loadCell(cell, g); if (g !== graph) return; cells.add(cell);
-    loadError = ''; retryWait = 8000;
-  } catch { loadError = navigator.onLine ? 'Track data is slow to load, retrying' : 'No signal, retrying'; retryAt = Date.now() + retryWait; retryWait = Math.min(60000, retryWait * 1.6); }
+    loadError = ''; retryWait = 2000;
+  } catch { loadError = navigator.onLine ? 'Finding your railway' : 'No signal, retrying'; retryAt = Date.now() + retryWait; retryWait = Math.min(20000, retryWait * 1.6); }
   finally { busy = 0; status(); }
 }
 

@@ -237,13 +237,17 @@ function offset(path, p) {
   return best;
 }
 
-const CLAT = 0.1, CLON = 0.15;
+const CLAT = 0.25, CLON = 0.375;
 const cellOf = (lat, lon) => Math.floor(lat / CLAT + 1e-9) + '_' + Math.floor(lon / CLON + 1e-9);
-function railQuery(cell) {
-  const [i, j] = cell.split('_').map(Number), f = n => +n.toFixed(4);
-  return `[out:json][timeout:25];way[railway~"^(rail|light_rail|narrow_gauge)$"][service!~"yard|siding|spur"](${f(i * CLAT)},${f(j * CLON)},${f((i + 1) * CLAT)},${f((j + 1) * CLON)});out geom;`;
+/* Unpack a file written by tools/build-tracks.js. */
+function unpack(rows) {
+  return rows.map(([id, name, service, dn, dp]) => {
+    let n = 0, a = 0, b = 0; const nodes = [], geometry = [];
+    dn.forEach((d, i) => { nodes.push(n += d); a += dp[2 * i]; b += dp[2 * i + 1]; geometry.push({ lat: a / 1e6, lon: b / 1e6 }); });
+    return { type: 'way', id, nodes, geometry, tags: { ...(name && { name }), ...(service && { service: 'yes' }) } };
+  });
 }
 
-const api = { RailGraph, Tracker, offset, dist, point, cellOf, railQuery };
+const api = { RailGraph, Tracker, offset, dist, point, cellOf, unpack };
 if (typeof module !== 'undefined') module.exports = api; else root.RailCore = api;
 })(this);

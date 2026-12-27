@@ -5,6 +5,6 @@ A Home Screen web app for iPhone that keeps your position on the railway, with a
 - On iPhone: open the address in Safari, Share, Add to Home Screen.
 - `node test/sim.js` runs simulated journeys; `node test/ui.js <screenshot folder>` runs the browser test (needs Playwright).
 
-Track data © OpenStreetMap contributors (ODbL), via the Private.coffee Overpass API instance. Map: OpenFreeMap, © OpenMapTiles.
+Track data © OpenStreetMap contributors (ODbL), downloaded once via the Private.coffee Overpass API by `tools/build-tracks.js` and shipped in `app/tracks/` (UK and Ireland). Map: OpenFreeMap, © OpenMapTiles.
 
 The Feedback tab uses Netlify Forms: turn on form detection for the site before deploying, then add an email notification under Forms.
